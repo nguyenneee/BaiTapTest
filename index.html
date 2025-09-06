@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Test</title>
+</head>
+<body>
+  <h1>Students </h1>
+
+  <input id="name" placeholder="Tên sinh viên" />
+  <button id="btnAdd">Thêm</button>
+  <button id="btnLoad">Tải danh sách</button>
+  <div id="status"></div>
+   
+  <h3>Danh sách đăng kí</h3> 
+  <ul id="list"></ul>
+
+  <script>
+    //CẤU HÌNH: BACKEND
+    const API = 'http://localhost:5500';
+
+    const nameInput = document.getElementById('name');
+    const btnAdd = document.getElementById('btnAdd');
+    const btnLoad = document.getElementById('btnLoad');
+    const list = document.getElementById('list');
+    const statusEl = document.getElementById('status');
+
+    function setStatus(msg) { statusEl.textContent = msg || ''; }
+
+    async function addUser() {
+      const name = (nameInput.value || '').trim();
+      if (!name) { setStatus('Vui lòng nhập tên'); return; }
+      setStatus('Đang thêm...');
+      try {
+        const res = await fetch(API + '/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Lỗi thêm ');
+        setStatus('Đã thêm: ' + data.name);
+        nameInput.value = '';
+        await loadUsers();
+      } catch (e) {
+        setStatus(e.message);
+      }
+    }
+
+    async function loadUsers() {
+      setStatus('Đang tải...');
+      try {
+        const res = await fetch(API + '/users');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Lỗi tải dữ liệu');
+        list.innerHTML = '';
+        if (!data.length) { list.innerHTML = '<li>Chưa có dữ liệu</li>'; setStatus(''); return; }
+        for (const u of data) {
+          const li = document.createElement('li');
+          li.textContent = u.name + ' — ' + new Date(u.created_at).toLocaleString();
+          list.appendChild(li);
+        }
+        setStatus('');
+      } catch (e) {
+        setStatus(e.message);
+      }
+    }
+
+    btnAdd.addEventListener('click', addUser);
+    btnLoad.addEventListener('click', loadUsers);
+
+    // Load User
+    loadUsers();
+  </script>
+</body>
+</html>
